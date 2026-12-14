@@ -14,6 +14,7 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --success: #10b981;
+      --danger: #dc2626;
     }
 
     * { box-sizing: border-box; }
@@ -55,7 +56,7 @@
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       background: #eff6ff;
       border: 1px solid #bfdbfe;
       padding: 12px 16px;
@@ -71,7 +72,7 @@
       gap: 8px;
     }
     .area-label input {
-      width: 84px;
+      width: 88px;
       padding: 6px 10px;
       border-radius: 8px;
       border: 1px solid #93c5fd;
@@ -81,11 +82,11 @@
     }
     .preset-btns {
       display: flex;
-      gap: 6px;
+      gap: 8px;
       flex-wrap: wrap;
     }
     .preset-btn {
-      padding: 6px 12px;
+      padding: 6px 14px;
       border-radius: 99px;
       font-size: 13px;
       font-weight: 600;
@@ -224,6 +225,8 @@
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-outline { background: #fff; border-color: #cbd5e1; color: var(--text); }
     .btn-outline:hover { background: #f8fafc; }
+    .btn-danger-outline { background: #fff; border-color: #fecaca; color: var(--danger); }
+    .btn-danger-outline:hover { background: #fef2f2; }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
 
     .stages-grid {
@@ -327,8 +330,8 @@
         <div class="subtitle">Учёт материалов, расчёт объёмов для домов от 50 м² и контроль сметы</div>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn-outline" onclick="toggleCalc()">🧮 Расчёт по м²</button>
-        <button type="button" class="btn-outline" onclick="exportCSV()">📥 Скачать смету (CSV)</button>
+        <button type="button" class="btn-outline" id="toggleCalcBtn">🧮 Расчёт по м²</button>
+        <button type="button" class="btn-outline" id="exportCsvBtn">📥 Скачать смету (CSV)</button>
       </div>
     </header>
 
@@ -336,14 +339,14 @@
     <div class="area-bar">
       <div class="area-label">
         📐 Площадь дома (от 50 м²):
-        <input type="number" id="houseArea" value="50" min="50" max="2000" step="1" onchange="syncAreaEverywhere()" oninput="syncAreaEverywhere()" />
+        <input type="number" id="houseArea" value="50" min="50" max="2000" step="1" />
         м²
       </div>
       <div class="preset-btns" id="areaPresets">
-        <button type="button" class="preset-btn active" data-area="50" onclick="setAreaPreset(50)">50 м²</button>
-        <button type="button" class="preset-btn" data-area="80" onclick="setAreaPreset(80)">80 м²</button>
-        <button type="button" class="preset-btn" data-area="100" onclick="setAreaPreset(100)">100 м²</button>
-        <button type="button" class="preset-btn" data-area="150" onclick="setAreaPreset(150)">150 м²</button>
+        <button type="button" class="preset-btn active" data-area="50">50 м²</button>
+        <button type="button" class="preset-btn" data-area="80">80 м²</button>
+        <button type="button" class="preset-btn" data-area="100">100 м²</button>
+        <button type="button" class="preset-btn" data-area="150">150 м²</button>
       </div>
     </div>
 
@@ -375,27 +378,27 @@
       <div class="panel-header">
         <h3 class="panel-title">🧮 Примерный расчёт материалов для дома <span id="calcAreaTitle">50</span> м²</h3>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-primary btn-sm" onclick="addAllEstimated()">+ Добавить базовый набор в смету</button>
-          <button type="button" class="btn-outline btn-sm" onclick="toggleCalc()">Скрыть</button>
+          <button type="button" class="btn-primary btn-sm" id="addAllEstBtn">+ Добавить базовый набор в смету</button>
+          <button type="button" class="btn-outline btn-sm" id="hideCalcBtn">Скрыть</button>
         </div>
       </div>
 
       <div class="calc-top-controls">
         <div class="field-group">
           <label>Высота стен (м)</label>
-          <input type="number" id="wallHeight" value="2.8" step="0.1" min="2" max="6" oninput="recalcByArea()" />
+          <input type="number" id="wallHeight" value="2.8" step="0.1" min="2" max="6" />
         </div>
         <div class="field-group">
           <label>Толщина стен / блока (м)</label>
-          <input type="number" id="wallThickness" value="0.3" step="0.05" min="0.15" max="0.6" oninput="recalcByArea()" />
+          <input type="number" id="wallThickness" value="0.3" step="0.05" min="0.15" max="0.6" />
         </div>
         <div class="field-group">
           <label>Ширина ленты фундамента (м)</label>
-          <input type="number" id="foundWidth" value="0.4" step="0.05" min="0.2" max="1" oninput="recalcByArea()" />
+          <input type="number" id="foundWidth" value="0.4" step="0.05" min="0.2" max="1" />
         </div>
         <div class="field-group">
           <label>Запас на подрезку (%)</label>
-          <input type="number" id="reservePct" value="5" step="1" min="0" max="30" oninput="recalcByArea()" />
+          <input type="number" id="reservePct" value="5" step="1" min="0" max="30" />
         </div>
       </div>
 
@@ -429,11 +432,11 @@
         </div>
         <div class="field-group">
           <label>Кол-во / Объём</label>
-          <input type="number" id="quantity" placeholder="0" step="0.01" min="0.01" required oninput="recalcTotalCost()" />
+          <input type="number" id="quantity" placeholder="0" step="0.01" min="0.01" required />
         </div>
         <div class="field-group">
           <label>Цена за ед. (₸)</label>
-          <input type="number" id="unitPrice" placeholder="0" step="1" min="0" oninput="recalcTotalCost()" />
+          <input type="number" id="unitPrice" placeholder="0" step="1" min="0" />
         </div>
         <div class="field-group">
           <label>Итоговая сумма (₸)</label>
@@ -458,8 +461,8 @@
       </div>
 
       <div class="filters-bar">
-        <input type="text" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderTable()" />
-        <select id="filterCategory" onchange="renderTable()">
+        <input type="text" id="searchInput" placeholder="🔍 Поиск по названию..." />
+        <select id="filterCategory">
           <option value="all">Все этапы</option>
           <option value="foundation">Фундамент</option>
           <option value="walls">Стены</option>
@@ -468,7 +471,7 @@
           <option value="engineering">Инженерия</option>
           <option value="finishing">Отделка</option>
         </select>
-        <select id="filterStatus" onchange="renderTable()">
+        <select id="filterStatus">
           <option value="all">Все статусы</option>
           <option value="planned">Запланировано</option>
           <option value="in_progress">В работе</option>
@@ -526,8 +529,8 @@
         </select>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn-outline" onclick="closeEditModal()">Отмена</button>
-        <button type="button" class="btn-primary" onclick="saveEdit()">Сохранить</button>
+        <button type="button" class="btn-outline" id="cancelEditBtn">Отмена</button>
+        <button type="button" class="btn-primary" id="saveEditBtn">Сохранить</button>
       </div>
     </div>
   </div>
@@ -567,21 +570,21 @@
     }
 
     function setAreaPreset(val) {
-      const safeVal = Math.max(MIN_AREA, val);
+      const safeVal = Math.max(MIN_AREA, Number(val) || MIN_AREA);
       document.getElementById('houseArea').value = safeVal;
       syncAreaEverywhere();
     }
 
     function highlightPreset(area) {
-      document.querySelectorAll('.preset-btn').forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.area) === area);
+      document.querySelectorAll('#areaPresets .preset-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.area) === Number(area));
       });
     }
 
     function syncAreaEverywhere() {
       const rawInput = document.getElementById('houseArea');
       const parsed = parseFloat(rawInput.value);
-      const area = isNaN(parsed) ? MIN_AREA : Math.max(MIN_AREA, parsed);
+      const area = Number.isNaN(parsed) ? MIN_AREA : Math.max(MIN_AREA, parsed);
       if (rawInput.value !== '' && parsed < MIN_AREA) {
         rawInput.value = MIN_AREA;
       }
@@ -592,7 +595,7 @@
 
     function recalcByArea() {
       const parsed = parseFloat(document.getElementById('houseArea').value);
-      const area = isNaN(parsed) ? MIN_AREA : Math.max(MIN_AREA, parsed);
+      const area = Number.isNaN(parsed) ? MIN_AREA : Math.max(MIN_AREA, parsed);
       const wallH = parseFloat(document.getElementById('wallHeight').value) || 2.8;
       const wallT = parseFloat(document.getElementById('wallThickness').value) || 0.3;
       const foundW = parseFloat(document.getElementById('foundWidth').value) || 0.4;
@@ -656,7 +659,7 @@
             <div class="est-card-note">${est.note}</div>
             <div class="est-card-note" style="margin-top:4px; color:#334155;">Ориентир: <strong>${formatKZT(approxCost)}</strong></div>
           </div>
-          <button type="button" class="btn-outline btn-sm" onclick="applyEstimate(${idx})">
+          <button type="button" class="btn-outline btn-sm" data-est-idx="${idx}">
             Подставить в форму
           </button>
         `;
@@ -691,13 +694,13 @@
           })
         });
       }
-      loadItems();
+      await loadItems();
     }
 
     function recalcTotalCost() {
       const qty = parseFloat(document.getElementById('quantity').value);
       const price = parseFloat(document.getElementById('unitPrice').value);
-      if (!isNaN(qty) && !isNaN(price) && price > 0) {
+      if (!Number.isNaN(qty) && !Number.isNaN(price) && price > 0) {
         document.getElementById('cost_kzt').value = Math.round(qty * price);
       }
     }
@@ -716,4 +719,245 @@
     }
 
     function updateStats() {
-      const total = allItems.reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0
+      const total = allItems.reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0);
+      const done = allItems
+        .filter(i => i.status === 'done')
+        .reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0);
+      const remaining = total - done;
+      const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('statTotal').textContent = formatKZT(total);
+      document.getElementById('statDone').textContent = formatKZT(done);
+      document.getElementById('statRemaining').textContent = formatKZT(remaining);
+      document.getElementById('statPercent').textContent = `${percent}%`;
+      document.getElementById('progressBar').style.width = `${percent}%`;
+    }
+
+    function renderStages() {
+      const grid = document.getElementById('stagesGrid');
+      grid.innerHTML = '';
+      Object.entries(catNames).forEach(([key, label]) => {
+        const stageSum = allItems
+          .filter(i => (i.category || '').toLowerCase() === key)
+          .reduce((s, i) => s + Number(i.cost_kzt || 0), 0);
+
+        const div = document.createElement('div');
+        div.className = 'stage-item';
+        div.innerHTML = `
+          <div class="stage-name">${label}</div>
+          <div class="stage-sum">${formatKZT(stageSum)}</div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase().trim();
+      const catFilter = document.getElementById('filterCategory').value;
+      const statusFilter = document.getElementById('filterStatus').value;
+
+      const filtered = allItems.filter(item => {
+        const cat = (item.category || '').toLowerCase();
+        const matchSearch = (item.name || '').toLowerCase().includes(search);
+        const matchCat = catFilter === 'all' || cat === catFilter;
+        const matchStatus = statusFilter === 'all' || item.status === statusFilter;
+        return matchSearch && matchCat && matchStatus;
+      });
+
+      const tbody = document.getElementById('itemsTable');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:24px;">Позиции не найдены</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const catKey = (item.category || '').toLowerCase();
+        const qty = Number(item.quantity || 0);
+        const cost = Number(item.cost_kzt || 0);
+        const unitPrice = qty > 0 ? Math.round(cost / qty) : 0;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.id}</td>
+          <td><strong>${item.name}</strong></td>
+          <td>${catNames[catKey] || item.category}</td>
+          <td>${qty} ${item.unit}</td>
+          <td style="color:#64748b;">${formatKZT(unitPrice)}</td>
+          <td><strong>${formatKZT(cost)}</strong></td>
+          <td>
+            <span class="badge status-${item.status}" data-toggle-id="${item.id}" data-toggle-status="${item.status}">
+              ${statusNames[item.status] || item.status}
+            </span>
+          </td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-outline btn-sm" data-edit-id="${item.id}">✏️ Изм.</button>
+            <button type="button" class="btn-danger-outline btn-sm" data-delete-id="${item.id}">🗑</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function toggleStatus(id, current) {
+      const next = nextStatus[current] || 'done';
+      await fetch(`/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: next })
+      });
+      await loadItems();
+    }
+
+    async function deleteItem(id) {
+      if (!confirm(`Удалить позицию #${id}?`)) return;
+      const res = await fetch(`/items/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        await loadItems();
+      } else {
+        alert('Маршрут DELETE /items/{id} ещё не добавлен на сервере.');
+      }
+    }
+
+    function openEditModal(id) {
+      const item = allItems.find(i => Number(i.id) === Number(id));
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editIdDisplay').textContent = item.id;
+      document.getElementById('editQty').value = item.quantity;
+      document.getElementById('editCost').value = item.cost_kzt;
+      document.getElementById('editStatus').value = item.status;
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    async function saveEdit() {
+      const id = document.getElementById('editId').value;
+      const payload = {
+        quantity: Number(document.getElementById('editQty').value),
+        cost_kzt: Number(document.getElementById('editCost').value),
+        status: document.getElementById('editStatus').value
+      };
+
+      const res = await fetch(`/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        closeEditModal();
+        await loadItems();
+      } else {
+        alert('Не удалось сохранить изменения.');
+      }
+    }
+
+    function exportCSV() {
+      const parsed = parseFloat(document.getElementById('houseArea').value);
+      const area = Number.isNaN(parsed) ? MIN_AREA : Math.max(MIN_AREA, parsed);
+      const headers = ['ID', 'Наименование', 'Этап', 'Ед. изм.', 'Количество', 'Стоимость (KZT)', 'Статус'];
+      const rows = allItems.map(i => [
+        i.id,
+        `"${String(i.name || '').replace(/"/g, '""')}"`,
+        catNames[(i.category || '').toLowerCase()] || i.category,
+        i.unit,
+        i.quantity,
+        i.cost_kzt,
+        statusNames[i.status] || i.status
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `smeta_house_${area}m2.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Привязка событий
+    document.getElementById('toggleCalcBtn').addEventListener('click', toggleCalc);
+    document.getElementById('hideCalcBtn').addEventListener('click', toggleCalc);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+    document.getElementById('addAllEstBtn').addEventListener('click', addAllEstimated);
+
+    document.getElementById('areaPresets').addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset-btn');
+      if (btn) setAreaPreset(btn.dataset.area);
+    });
+
+    document.getElementById('houseArea').addEventListener('input', syncAreaEverywhere);
+    document.getElementById('houseArea').addEventListener('change', syncAreaEverywhere);
+    ['wallHeight', 'wallThickness', 'foundWidth', 'reservePct'].forEach(id => {
+      document.getElementById(id).addEventListener('input', recalcByArea);
+    });
+
+    document.getElementById('estCards').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-est-idx]');
+      if (btn) applyEstimate(Number(btn.dataset.estIdx));
+    });
+
+    document.getElementById('quantity').addEventListener('input', recalcTotalCost);
+    document.getElementById('unitPrice').addEventListener('input', recalcTotalCost);
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('filterCategory').addEventListener('change', renderTable);
+    document.getElementById('filterStatus').addEventListener('change', renderTable);
+
+    document.getElementById('itemsTable').addEventListener('click', (e) => {
+      const badge = e.target.closest('[data-toggle-id]');
+      if (badge) {
+        toggleStatus(badge.dataset.toggleId, badge.dataset.toggleStatus);
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        openEditModal(editBtn.dataset.editId);
+        return;
+      }
+      const delBtn = e.target.closest('[data-delete-id]');
+      if (delBtn) {
+        deleteItem(delBtn.dataset.deleteId);
+      }
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
+    document.getElementById('saveEditBtn').addEventListener('click', saveEdit);
+
+    document.getElementById('addForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('name').value.trim(),
+        category: document.getElementById('category').value,
+        unit: document.getElementById('unit').value.trim(),
+        quantity: Number(document.getElementById('quantity').value),
+        cost_kzt: Number(document.getElementById('cost_kzt').value),
+        status: 'planned'
+      };
+
+      const res = await fetch('/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        e.target.reset();
+        document.getElementById('unit').value = 'м³';
+        await loadItems();
+      } else {
+        alert('Ошибка при добавлении позиции. Проверьте корректность данных.');
+      }
+    });
+
+    recalcByArea();
+    loadItems();
+  </script>
+</body>
+</html>
