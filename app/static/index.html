@@ -1,0 +1,133 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Учёт строительства дома 50 м²</title>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #222; margin: 0; padding: 20px; }
+    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 25px 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
+    h1 { margin-top: 0; color: #1e3a8a; font-size: 26px; }
+    .subtitle { color: #555; margin-bottom: 20px; }
+    .total-box { background: #eff6ff; border-left: 5px solid #2563eb; padding: 15px 20px; border-radius: 8px; font-size: 20px; font-weight: bold; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+    .form-grid { display: grid; grid-template-columns: 2fr 1.2fr 0.8fr 0.8fr 1.2fr auto; gap: 10px; margin-bottom: 25px; background: #f9fafb; padding: 15px; border-radius: 8px; border: 1px solid #e5e7eb; }
+    input, select, button { padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
+    button.add-btn { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: bold; padding: 10px 18px; }
+    button.add-btn:hover { background: #1d4ed8; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f3f4f6; font-weight: 600; color: #374151; }
+    .badge { padding: 5px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+    .status-planned { background: #fef3c7; color: #92400e; }
+    .status-in_progress { background: #dbeafe; color: #1e40af; }
+    .status-done { background: #d1fae5; color: #065f46; }
+    .footer-link { margin-top: 20px; font-size: 13px; color: #6b7280; text-align: right; }
+    .footer-link a { color: #2563eb; text-decoration: none; }
+    @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>🏠 Учёт строительства дома (50 м²)</h1>
+  <div class="subtitle">Смета материалов, этапов работ и контроль расходов</div>
+
+  <div class="total-box">
+    <span>Общая стоимость сметы:</span>
+    <span id="totalCost">Загрузка...</span>
+  </div>
+
+  <form class="form-grid" id="addForm">
+    <input type="text" id="name" placeholder="Название материала (напр. Кирпич)" required>
+    <select id="category">
+      <option value="foundation">Фундамент</option>
+      <option value="walls">Стены</option>
+      <option value="roof">Кровля</option>
+      <option value="openings">Окна и двери</option>
+      <option value="engineering">Инженерия</option>
+      <option value="finishing">Отделка</option>
+    </select>
+    <input type="text" id="unit" placeholder="Ед. изм." value="шт." required>
+    <input type="number" id="quantity" placeholder="Кол-во" step="0.01" min="0.01" required>
+    <input type="number" id="cost_kzt" placeholder="Сумма (₸)" step="1" min="0" required>
+    <button type="submit" class="add-btn">+ Добавить</button>
+  </form>
+
+  <table>
+    <thead>
+      <tr>
+        <th>№</th>
+        <th>Материал / Работа</th>
+        <th>Этап</th>
+        <th>Кол-во</th>
+        <th>Стоимость</th>
+        <th>Статус (нажмите для смены)</th>
+      </tr>
+    </thead>
+    <tbody id="itemsTable"></tbody>
+  </table>
+
+  <div class="footer-link">
+    Панель разработчика: <a href="/docs" target="_blank">Открыть Swagger UI (/docs)</a>
+  </div>
+</div>
+
+<script>
+  const catNames = { foundation: 'Фундамент', walls: 'Стены', roof: 'Кровля', openings: 'Окна и двери', engineering: 'Инженерия', finishing: 'Отделка' };
+  const statusNames = { planned: 'Запланировано', in_progress: 'В работе', done: 'Куплено / Готово' };
+  const nextStatus = { planned: 'in_progress', in_progress: 'done', done: 'planned' };
+
+  async function loadItems() {
+    const res = await fetch('/items');
+    const data = await res.json();
+    const items = data.items || data;
+    const total = data.project_total_cost_kzt ?? items.reduce((s, i) => s + Number(i.cost_kzt), 0);
+    document.getElementById('totalCost').textContent = Number(total).toLocaleString('ru-RU') + ' ₸';
+
+    const tbody = document.getElementById('itemsTable');
+    tbody.innerHTML = '';
+    items.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = 
+        <td></td>
+        <td><strong></strong></td>
+        <td></td>
+        <td> </td>
+        <td> ₸</td>
+        <td><button class="badge status-" onclick="toggleStatus(, '')"></button></td>
+      ;
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function toggleStatus(id, current) {
+    await fetch('/items/' + id, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: nextStatus[current] || 'done' })
+    });
+    loadItems();
+  }
+
+  document.getElementById('addForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await fetch('/items', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: document.getElementById('name').value,
+        category: document.getElementById('category').value,
+        unit: document.getElementById('unit').value,
+        quantity: Number(document.getElementById('quantity').value),
+        cost_kzt: Number(document.getElementById('cost_kzt').value),
+        status: 'planned'
+      })
+    });
+    e.target.reset();
+    document.getElementById('unit').value = 'шт.';
+    loadItems();
+  });
+
+  loadItems();
+</script>
+</body>
+</html>
