@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>House Build Tracker — Учёт строительства дома (от 50 м²)</title>
+  <title>House Build Tracker — Проекты и сметы строительства</title>
   <style>
     :root {
       --primary: #2563eb;
@@ -28,7 +28,7 @@
     }
 
     .container {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 0 auto;
     }
 
@@ -38,7 +38,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 15px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     h1 {
       margin: 0;
@@ -46,11 +46,51 @@
       color: #1e3a8a;
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
       gap: 10px;
     }
     .subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
     .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .projects-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 14px 18px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .projects-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .projects-left label {
+      font-weight: 700;
+      color: #1e3a8a;
+      font-size: 14px;
+    }
+    .projects-left select {
+      width: auto;
+      min-width: 220px;
+      font-weight: 600;
+    }
+    .projects-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .save-indicator {
+      font-size: 12px;
+      color: #059669;
+      font-weight: 600;
+    }
 
     .area-bar {
       display: flex;
@@ -327,13 +367,28 @@
     <header>
       <div>
         <h1>🏠 House Build Tracker</h1>
-        <div class="subtitle">Учёт материалов, расчёт объёмов для домов от 50 м² и контроль сметы</div>
+        <div class="subtitle">Учёт материалов по разным проектам, расчёт от 50 м² и контроль сметы</div>
       </div>
       <div class="header-actions">
         <button type="button" class="btn-outline" id="toggleCalcBtn">🧮 Расчёт по м²</button>
         <button type="button" class="btn-outline" id="exportCsvBtn">📥 Скачать смету (CSV)</button>
       </div>
     </header>
+
+    <!-- Выбор, копирование и сохранение разных проектов / смет -->
+    <div class="projects-bar">
+      <div class="projects-left">
+        <label for="projectSelect">📁 Активный проект:</label>
+        <select id="projectSelect"></select>
+        <button type="button" class="btn-primary btn-sm" id="newProjectBtn">+ Новый проект</button>
+        <button type="button" class="btn-outline btn-sm" id="duplicateProjectBtn">📋 Копировать проект</button>
+        <button type="button" class="btn-outline btn-sm" id="renameProjectBtn">✏️ Переименовать</button>
+        <button type="button" class="btn-danger-outline btn-sm" id="deleteProjectBtn">🗑 Удалить проект</button>
+      </div>
+      <div class="projects-right">
+        <span class="save-indicator" id="saveStatus">✓ Смета сохранена</span>
+      </div>
+    </div>
 
     <!-- Выбор квадратуры дома (от 50 м² и выше) -->
     <div class="area-bar">
@@ -457,7 +512,7 @@
     <!-- Таблица сметы -->
     <div class="panel">
       <div class="panel-header">
-        <h2 class="panel-title">Сметная ведомость</h2>
+        <h2 class="panel-title">Сметная ведомость — <span id="tableProjectTitle">Дом 50 м²</span></h2>
       </div>
 
       <div class="filters-bar">
@@ -483,7 +538,7 @@
         <table>
           <thead>
             <tr>
-              <th>ID</th>
+              <th>№</th>
               <th>Материал / Работа</th>
               <th>Этап</th>
               <th>Объём</th>
@@ -499,7 +554,7 @@
     </div>
 
     <div class="footer">
-      <span>House Build Tracker • FastAPI + PostgreSQL</span>
+      <span>House Build Tracker • Несколько проектов и смет</span>
       <div>
         <a href="/docs" target="_blank">Swagger UI (/docs)</a> •
         <a href="/health" target="_blank">Статус сервера (/health)</a>
@@ -537,6 +592,8 @@
 
   <script>
     const MIN_AREA = 50;
+    const STORAGE_KEY = 'house_build_projects_v1';
+
     const catNames = {
       foundation: 'Фундамент',
       walls: 'Стены',
@@ -558,8 +615,63 @@
       done: 'planned'
     };
 
-    let allItems = [];
+    const defaultItems50 = [
+      { id: 1, name: 'Цемент М400/М500', category: 'foundation', unit: 'мешок', quantity: 120, cost_kzt: 240000, status: 'planned' },
+      { id: 2, name: 'Песок строительный', category: 'foundation', unit: 'тонна', quantity: 25, cost_kzt: 125000, status: 'planned' },
+      { id: 3, name: 'Газоблок стеновой (300 мм)', category: 'walls', unit: 'м³', quantity: 28, cost_kzt: 896000, status: 'planned' },
+      { id: 4, name: 'Профлист кровельный', category: 'roof', unit: 'м²', quantity: 65, cost_kzt: 195000, status: 'planned' },
+      { id: 5, name: 'Окна ПВХ двухкамерные', category: 'openings', unit: 'шт.', quantity: 4, cost_kzt: 320000, status: 'planned' },
+      { id: 6, name: 'Двери (входная + 2 межкомнатные)', category: 'openings', unit: 'шт.', quantity: 3, cost_kzt: 250000, status: 'planned' }
+    ];
+
+    function createDefaultState() {
+      return {
+        activeId: 'proj_50',
+        projects: [
+          {
+            id: 'proj_50',
+            name: 'Дом 50 м² (основной)',
+            area: 50,
+            items: JSON.parse(JSON.stringify(defaultItems50))
+          },
+          {
+            id: 'proj_100',
+            name: 'Дом 100 м² (семейный)',
+            area: 100,
+            items: []
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
     let currentEstimates = [];
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.projects || !parsed.projects.length) return createDefaultState();
+        if (!parsed.projects.some(p => p.id === parsed.activeId)) {
+          parsed.activeId = parsed.projects[0].id;
+        }
+        return parsed;
+      } catch {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const el = document.getElementById('saveStatus');
+      el.textContent = '✓ Сохранено в проекте';
+      setTimeout(() => { el.textContent = '✓ Смета сохранена'; }, 1500);
+    }
+
+    function getActiveProject() {
+      return state.projects.find(p => p.id === state.activeId) || state.projects[0];
+    }
 
     function formatKZT(val) {
       return Math.round(Number(val || 0)).toLocaleString('ru-RU') + ' ₸';
@@ -569,10 +681,90 @@
       document.getElementById('calcBox').classList.toggle('open');
     }
 
+    function renderProjectSelector() {
+      const sel = document.getElementById('projectSelect');
+      sel.innerHTML = '';
+      state.projects.forEach(proj => {
+        const opt = document.createElement('option');
+        opt.value = proj.id;
+        opt.textContent = `${proj.name} (${proj.area} м²)`;
+        if (proj.id === state.activeId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      document.getElementById('tableProjectTitle').textContent = getActiveProject().name;
+    }
+
+    function createNewProject() {
+      const name = prompt('Введите название нового проекта (например: «Дом 80 м²» или «Гостевой дом»):', `Новый проект ${state.projects.length + 1}`);
+      if (!name || !name.trim()) return;
+
+      const areaInput = prompt('Укажите площадь дома от 50 м²:', '80');
+      const area = Math.max(MIN_AREA, parseFloat(areaInput) || MIN_AREA);
+
+      const newProj = {
+        id: 'proj_' + Date.now(),
+        name: name.trim(),
+        area,
+        items: []
+      };
+      state.projects.push(newProj);
+      state.activeId = newProj.id;
+      saveState();
+      applyActiveProjectToUI();
+    }
+
+    function duplicateActiveProject() {
+      const source = getActiveProject();
+      const copyName = prompt('Название копии проекта:', `${source.name} (копия)`);
+      if (!copyName || !copyName.trim()) return;
+
+      const copyProj = {
+        id: 'proj_' + Date.now(),
+        name: copyName.trim(),
+        area: Math.max(MIN_AREA, Number(source.area) || MIN_AREA),
+        items: JSON.parse(JSON.stringify(source.items || []))
+      };
+      state.projects.push(copyProj);
+      state.activeId = copyProj.id;
+      saveState();
+      applyActiveProjectToUI();
+    }
+
+    function renameActiveProject() {
+      const proj = getActiveProject();
+      const updated = prompt('Новое название проекта:', proj.name);
+      if (!updated || !updated.trim()) return;
+      proj.name = updated.trim();
+      saveState();
+      renderProjectSelector();
+    }
+
+    function deleteActiveProject() {
+      if (state.projects.length <= 1) {
+        alert('Должен остаться хотя бы один проект. Создайте новый, прежде чем удалять текущий.');
+        return;
+      }
+      const proj = getActiveProject();
+      if (!confirm(`Удалить проект «${proj.name}» и его смету?`)) return;
+
+      state.projects = state.projects.filter(p => p.id !== proj.id);
+      state.activeId = state.projects[0].id;
+      saveState();
+      applyActiveProjectToUI();
+    }
+
+    function applyActiveProjectToUI() {
+      const proj = getActiveProject();
+      document.getElementById('houseArea').value = Math.max(MIN_AREA, proj.area || MIN_AREA);
+      renderProjectSelector();
+      syncAreaEverywhere(false);
+      refreshAll();
+    }
+
     function setAreaPreset(val) {
       const safeVal = Math.max(MIN_AREA, Number(val) || MIN_AREA);
       document.getElementById('houseArea').value = safeVal;
-      syncAreaEverywhere();
+      syncAreaEverywhere(true);
     }
 
     function highlightPreset(area) {
@@ -581,14 +773,19 @@
       });
     }
 
-    function syncAreaEverywhere() {
+    function syncAreaEverywhere(shouldSave = true) {
       const rawInput = document.getElementById('houseArea');
       const parsed = parseFloat(rawInput.value);
       const area = Number.isNaN(parsed) ? MIN_AREA : Math.max(MIN_AREA, parsed);
       if (rawInput.value !== '' && parsed < MIN_AREA) {
         rawInput.value = MIN_AREA;
       }
+      const proj = getActiveProject();
+      proj.area = area;
+      if (shouldSave) saveState();
+
       document.getElementById('calcAreaTitle').textContent = area;
+      renderProjectSelector();
       highlightPreset(area);
       recalcByArea();
     }
@@ -679,22 +876,25 @@
       document.getElementById('addForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    async function addAllEstimated() {
-      for (const est of currentEstimates) {
-        await fetch('/items', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: est.name,
-            category: est.category,
-            unit: est.unit,
-            quantity: Number(est.quantity),
-            cost_kzt: Math.round(est.quantity * est.unitPrice),
-            status: 'planned'
-          })
+    function nextItemId(items) {
+      return items.length ? Math.max(...items.map(i => Number(i.id) || 0)) + 1 : 1;
+    }
+
+    function addAllEstimated() {
+      const proj = getActiveProject();
+      currentEstimates.forEach(est => {
+        proj.items.push({
+          id: nextItemId(proj.items),
+          name: est.name,
+          category: est.category,
+          unit: est.unit,
+          quantity: Number(est.quantity),
+          cost_kzt: Math.round(est.quantity * est.unitPrice),
+          status: 'planned'
         });
-      }
-      await loadItems();
+      });
+      saveState();
+      refreshAll();
     }
 
     function recalcTotalCost() {
@@ -705,22 +905,16 @@
       }
     }
 
-    async function loadItems() {
-      try {
-        const res = await fetch('/items');
-        const data = await res.json();
-        allItems = Array.isArray(data) ? data : (data.items || []);
-        updateStats();
-        renderStages();
-        renderTable();
-      } catch (err) {
-        console.error('Ошибка загрузки сметы:', err);
-      }
+    function refreshAll() {
+      updateStats();
+      renderStages();
+      renderTable();
     }
 
     function updateStats() {
-      const total = allItems.reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0);
-      const done = allItems
+      const items = getActiveProject().items;
+      const total = items.reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0);
+      const done = items
         .filter(i => i.status === 'done')
         .reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0);
       const remaining = total - done;
@@ -734,10 +928,11 @@
     }
 
     function renderStages() {
+      const items = getActiveProject().items;
       const grid = document.getElementById('stagesGrid');
       grid.innerHTML = '';
       Object.entries(catNames).forEach(([key, label]) => {
-        const stageSum = allItems
+        const stageSum = items
           .filter(i => (i.category || '').toLowerCase() === key)
           .reduce((s, i) => s + Number(i.cost_kzt || 0), 0);
 
@@ -752,11 +947,12 @@
     }
 
     function renderTable() {
+      const items = getActiveProject().items;
       const search = document.getElementById('searchInput').value.toLowerCase().trim();
       const catFilter = document.getElementById('filterCategory').value;
       const statusFilter = document.getElementById('filterStatus').value;
 
-      const filtered = allItems.filter(item => {
+      const filtered = items.filter(item => {
         const cat = (item.category || '').toLowerCase();
         const matchSearch = (item.name || '').toLowerCase().includes(search);
         const matchCat = catFilter === 'all' || cat === catFilter;
@@ -768,11 +964,11 @@
       tbody.innerHTML = '';
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:24px;">Позиции не найдены</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:24px;">В этом проекте пока нет позиций по выбранному фильтру</td></tr>`;
         return;
       }
 
-      filtered.forEach(item => {
+      filtered.forEach((item, index) => {
         const catKey = (item.category || '').toLowerCase();
         const qty = Number(item.quantity || 0);
         const cost = Number(item.cost_kzt || 0);
@@ -780,7 +976,7 @@
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td>${item.id}</td>
+          <td>${index + 1}</td>
           <td><strong>${item.name}</strong></td>
           <td>${catNames[catKey] || item.category}</td>
           <td>${qty} ${item.unit}</td>
@@ -793,35 +989,34 @@
           </td>
           <td style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn-outline btn-sm" data-edit-id="${item.id}">✏️ Изм.</button>
-            <button type="button" class="btn-danger-outline btn-sm" data-delete-id="${item.id}">🗑</button>
+            <button type="button" class="btn-danger-outline btn-sm" data-delete-id="${item.id}">🗑 Удалить</button>
           </td>
         `;
         tbody.appendChild(tr);
       });
     }
 
-    async function toggleStatus(id, current) {
-      const next = nextStatus[current] || 'done';
-      await fetch(`/items/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: next })
-      });
-      await loadItems();
+    function toggleStatus(id, current) {
+      const proj = getActiveProject();
+      const item = proj.items.find(i => Number(i.id) === Number(id));
+      if (!item) return;
+      item.status = nextStatus[current] || 'done';
+      saveState();
+      refreshAll();
     }
 
-    async function deleteItem(id) {
-      if (!confirm(`Удалить позицию #${id}?`)) return;
-      const res = await fetch(`/items/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        await loadItems();
-      } else {
-        alert('Маршрут DELETE /items/{id} ещё не добавлен на сервере.');
-      }
+    function deleteItem(id) {
+      const proj = getActiveProject();
+      const item = proj.items.find(i => Number(i.id) === Number(id));
+      if (!item) return;
+      if (!confirm(`Удалить материал «${item.name}» из сметы?`)) return;
+      proj.items = proj.items.filter(i => Number(i.id) !== Number(id));
+      saveState();
+      refreshAll();
     }
 
     function openEditModal(id) {
-      const item = allItems.find(i => Number(i.id) === Number(id));
+      const item = getActiveProject().items.find(i => Number(i.id) === Number(id));
       if (!item) return;
       document.getElementById('editId').value = item.id;
       document.getElementById('editIdDisplay').textContent = item.id;
@@ -835,34 +1030,24 @@
       document.getElementById('editModal').classList.remove('open');
     }
 
-    async function saveEdit() {
-      const id = document.getElementById('editId').value;
-      const payload = {
-        quantity: Number(document.getElementById('editQty').value),
-        cost_kzt: Number(document.getElementById('editCost').value),
-        status: document.getElementById('editStatus').value
-      };
-
-      const res = await fetch(`/items/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (res.ok) {
-        closeEditModal();
-        await loadItems();
-      } else {
-        alert('Не удалось сохранить изменения.');
-      }
+    function saveEdit() {
+      const id = Number(document.getElementById('editId').value);
+      const item = getActiveProject().items.find(i => Number(i.id) === id);
+      if (!item) return;
+      item.quantity = Number(document.getElementById('editQty').value);
+      item.cost_kzt = Number(document.getElementById('editCost').value);
+      item.status = document.getElementById('editStatus').value;
+      saveState();
+      closeEditModal();
+      refreshAll();
     }
 
     function exportCSV() {
-      const parsed = parseFloat(document.getElementById('houseArea').value);
-      const area = Number.isNaN(parsed) ? MIN_AREA : Math.max(MIN_AREA, parsed);
-      const headers = ['ID', 'Наименование', 'Этап', 'Ед. изм.', 'Количество', 'Стоимость (KZT)', 'Статус'];
-      const rows = allItems.map(i => [
-        i.id,
+      const proj = getActiveProject();
+      const area = Math.max(MIN_AREA, parseFloat(document.getElementById('houseArea').value) || proj.area || MIN_AREA);
+      const headers = ['№', 'Наименование', 'Этап', 'Ед. изм.', 'Количество', 'Стоимость (KZT)', 'Статус'];
+      const rows = proj.items.map((i, idx) => [
+        idx + 1,
         `"${String(i.name || '').replace(/"/g, '""')}"`,
         catNames[(i.category || '').toLowerCase()] || i.category,
         i.unit,
@@ -871,17 +1056,27 @@
         statusNames[i.status] || i.status
       ]);
 
+      const safeSlug = proj.name.toLowerCase().replace(/[^a-zа-яё0-9]+/gi, '_').replace(/^_|_$/g, '') || 'project';
       const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `smeta_house_${area}m2.csv`;
+      link.download = `${safeSlug}_${area}m2.csv`;
       link.click();
       URL.revokeObjectURL(url);
     }
 
-    // Привязка событий
+    document.getElementById('projectSelect').addEventListener('change', (e) => {
+      state.activeId = e.target.value;
+      saveState();
+      applyActiveProjectToUI();
+    });
+    document.getElementById('newProjectBtn').addEventListener('click', createNewProject);
+    document.getElementById('duplicateProjectBtn').addEventListener('click', duplicateActiveProject);
+    document.getElementById('renameProjectBtn').addEventListener('click', renameActiveProject);
+    document.getElementById('deleteProjectBtn').addEventListener('click', deleteActiveProject);
+
     document.getElementById('toggleCalcBtn').addEventListener('click', toggleCalc);
     document.getElementById('hideCalcBtn').addEventListener('click', toggleCalc);
     document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
@@ -892,8 +1087,8 @@
       if (btn) setAreaPreset(btn.dataset.area);
     });
 
-    document.getElementById('houseArea').addEventListener('input', syncAreaEverywhere);
-    document.getElementById('houseArea').addEventListener('change', syncAreaEverywhere);
+    document.getElementById('houseArea').addEventListener('input', () => syncAreaEverywhere(true));
+    document.getElementById('houseArea').addEventListener('change', () => syncAreaEverywhere(true));
     ['wallHeight', 'wallThickness', 'foundWidth', 'reservePct'].forEach(id => {
       document.getElementById(id).addEventListener('input', recalcByArea);
     });
@@ -930,34 +1125,25 @@
     document.getElementById('cancelEditBtn').addEventListener('click', closeEditModal);
     document.getElementById('saveEditBtn').addEventListener('click', saveEdit);
 
-    document.getElementById('addForm').addEventListener('submit', async (e) => {
+    document.getElementById('addForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      const payload = {
+      const proj = getActiveProject();
+      proj.items.push({
+        id: nextItemId(proj.items),
         name: document.getElementById('name').value.trim(),
         category: document.getElementById('category').value,
         unit: document.getElementById('unit').value.trim(),
         quantity: Number(document.getElementById('quantity').value),
         cost_kzt: Number(document.getElementById('cost_kzt').value),
         status: 'planned'
-      };
-
-      const res = await fetch('/items', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
       });
-
-      if (res.ok) {
-        e.target.reset();
-        document.getElementById('unit').value = 'м³';
-        await loadItems();
-      } else {
-        alert('Ошибка при добавлении позиции. Проверьте корректность данных.');
-      }
+      saveState();
+      e.target.reset();
+      document.getElementById('unit').value = 'м³';
+      refreshAll();
     });
 
-    recalcByArea();
-    loadItems();
+    applyActiveProjectToUI();
   </script>
 </body>
 </html>
