@@ -1,133 +1,765 @@
 ﻿<!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Учёт строительства дома 50 м²</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>House Build Tracker — Учёт строительства дома (50 м²)</title>
   <style>
-    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #222; margin: 0; padding: 20px; }
-    .container { max-width: 960px; margin: 0 auto; background: #fff; padding: 25px 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); }
-    h1 { margin-top: 0; color: #1e3a8a; font-size: 26px; }
-    .subtitle { color: #555; margin-bottom: 20px; }
-    .total-box { background: #eff6ff; border-left: 5px solid #2563eb; padding: 15px 20px; border-radius: 8px; font-size: 20px; font-weight: bold; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
-    .form-grid { display: grid; grid-template-columns: 2fr 1.2fr 0.8fr 0.8fr 1.2fr auto; gap: 10px; margin-bottom: 25px; background: #f9fafb; padding: 15px; border-radius: 8px; border: 1px solid #e5e7eb; }
-    input, select, button { padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; }
-    button.add-btn { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: bold; padding: 10px 18px; }
-    button.add-btn:hover { background: #1d4ed8; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e5e7eb; }
-    th { background: #f3f4f6; font-weight: 600; color: #374151; }
-    .badge { padding: 5px 10px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    /* Шапка */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 15px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .header-actions { display: flex; gap: 10px; }
+
+    /* Карточки статистики */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: var(--card);
+      padding: 18px 20px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .stat-label { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .stat-value { font-size: 24px; font-weight: 700; margin-top: 6px; color: var(--text); }
+    .stat-value.blue { color: var(--primary); }
+    .stat-value.green { color: #059669; }
+    .stat-value.amber { color: #d97706; }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--success);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    /* Панели */
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px 24px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      margin-bottom: 24px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .panel-title { font-size: 17px; font-weight: 700; margin: 0; }
+
+    /* Калькулятор объемов */
+    .calc-box {
+      display: none;
+      background: #f8fafc;
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .calc-box.open { display: block; }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+      align-items: end;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-group label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+    /* Форма добавления */
+    .add-form {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr 0.8fr 0.9fr 1fr 1.1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    button {
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; border-color: #cbd5e1; color: var(--text); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Разбивка по этапам */
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+    }
+    .stage-item {
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .stage-name { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .stage-sum { font-size: 16px; font-weight: 700; margin-top: 4px; }
+
+    /* Фильтры и таблица */
+    .filters-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .filters-bar input { max-width: 260px; }
+    .filters-bar select { max-width: 200px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-block;
+      cursor: pointer;
+      user-select: none;
+    }
     .status-planned { background: #fef3c7; color: #92400e; }
     .status-in_progress { background: #dbeafe; color: #1e40af; }
     .status-done { background: #d1fae5; color: #065f46; }
-    .footer-link { margin-top: 20px; font-size: 13px; color: #6b7280; text-align: right; }
-    .footer-link a { color: #2563eb; text-decoration: none; }
-    @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .footer a { color: var(--primary); text-decoration: none; font-weight: 500; }
+
+    /* Модальное окно редактирования */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      padding: 24px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1);
+    }
+    .modal h3 { margin-top: 0; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+    @media (max-width: 900px) {
+      .add-form { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 540px) {
+      .add-form { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-<div class="container">
-  <h1>🏠 Учёт строительства дома (50 м²)</h1>
-  <div class="subtitle">Смета материалов, этапов работ и контроль расходов</div>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🏠 House Build Tracker</h1>
+        <div class="subtitle">Учёт строительных материалов, расчёт объёмов и контроль бюджета дома (50 м²)</div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-outline" onclick="toggleCalc()">🧮 Калькулятор объёмов</button>
+        <button type="button" class="btn-outline" onclick="exportCSV()">📥 Скачать смету (CSV)</button>
+      </div>
+    </header>
 
-  <div class="total-box">
-    <span>Общая стоимость сметы:</span>
-    <span id="totalCost">Загрузка...</span>
+    <!-- Сводка по бюджету -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Общая смета проекта</div>
+        <div class="stat-value blue" id="statTotal">0 ₸</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Куплено / Выполнено</div>
+        <div class="stat-value green" id="statDone">0 ₸</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Остаток к закупке</div>
+        <div class="stat-value amber" id="statRemaining">0 ₸</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Готовность сметы</div>
+        <div class="stat-value" id="statPercent">0%</div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Встроенный строительный калькулятор -->
+    <div class="calc-box" id="calcBox">
+      <div class="panel-header" style="margin-bottom: 8px;">
+        <h3 class="panel-title">🧮 Калькулятор строительных объёмов</h3>
+        <button type="button" class="btn-outline btn-sm" onclick="toggleCalc()">Закрыть</button>
+      </div>
+      <div class="calc-grid">
+        <div class="field-group">
+          <label>Что рассчитываем?</label>
+          <select id="calcType" onchange="updateCalcInputs()">
+            <option value="concrete">Бетон на фундамент (м³)</option>
+            <option value="blocks">Газоблок / Стены (м³)</option>
+            <option value="roof">Кровельный материал (м²)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label id="lblA">Длина ленты / периметр (м)</label>
+          <input type="number" id="calcA" value="30" step="0.1" oninput="calculateVolume()" />
+        </div>
+        <div class="field-group">
+          <label id="lblB">Ширина / толщина (м)</label>
+          <input type="number" id="calcB" value="0.4" step="0.05" oninput="calculateVolume()" />
+        </div>
+        <div class="field-group">
+          <label id="lblC">Высота / глубина (м)</label>
+          <input type="number" id="calcC" value="0.8" step="0.1" oninput="calculateVolume()" />
+        </div>
+        <div class="field-group">
+          <label>Запас на обрезку (%)</label>
+          <input type="number" id="calcReserve" value="5" step="1" oninput="calculateVolume()" />
+        </div>
+        <div>
+          <button type="button" class="btn-primary" style="width:100%" onclick="applyCalcToForm()">
+            Подставить: <span id="calcResultText">10.08 м³</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Форма добавления новой позиции -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Добавить материал или этап работ</h2>
+      </div>
+      <form class="add-form" id="addForm">
+        <div class="field-group">
+          <label>Наименование</label>
+          <input type="text" id="name" placeholder="Напр. Бетон М300" required />
+        </div>
+        <div class="field-group">
+          <label>Этап строительства</label>
+          <select id="category">
+            <option value="foundation">Фундамент</option>
+            <option value="walls">Стены</option>
+            <option value="roof">Кровля</option>
+            <option value="openings">Окна и двери</option>
+            <option value="engineering">Инженерия</option>
+            <option value="finishing">Отделка</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Ед. изм.</label>
+          <input type="text" id="unit" value="шт." required />
+        </div>
+        <div class="field-group">
+          <label>Кол-во / Объём</label>
+          <input type="number" id="quantity" placeholder="0" step="0.01" min="0.01" required oninput="recalcTotalCost()" />
+        </div>
+        <div class="field-group">
+          <label>Цена за ед. (₸)</label>
+          <input type="number" id="unitPrice" placeholder="0" step="1" min="0" oninput="recalcTotalCost()" />
+        </div>
+        <div class="field-group">
+          <label>Итоговая сумма (₸)</label>
+          <input type="number" id="cost_kzt" placeholder="0" step="1" min="0" required />
+        </div>
+        <button type="submit" class="btn-primary">+ Добавить</button>
+      </form>
+    </div>
+
+    <!-- Расходы по этапам -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Сводка по этапам строительства</h2>
+      </div>
+      <div class="stages-grid" id="stagesGrid"></div>
+    </div>
+
+    <!-- Таблица сметы -->
+    <div class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Сметная ведомость</h2>
+      </div>
+
+      <div class="filters-bar">
+        <input type="text" id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderTable()" />
+        <select id="filterCategory" onchange="renderTable()">
+          <option value="all">Все этапы</option>
+          <option value="foundation">Фундамент</option>
+          <option value="walls">Стены</option>
+          <option value="roof">Кровля</option>
+          <option value="openings">Окна и двери</option>
+          <option value="engineering">Инженерия</option>
+          <option value="finishing">Отделка</option>
+        </select>
+        <select id="filterStatus" onchange="renderTable()">
+          <option value="all">Все статусы</option>
+          <option value="planned">Запланировано</option>
+          <option value="in_progress">В работе</option>
+          <option value="done">Куплено / Готово</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Материал / Работа</th>
+              <th>Этап</th>
+              <th>Объём</th>
+              <th>Цена за ед.</th>
+              <th>Стоимость</th>
+              <th>Статус (клик для смены)</th>
+              <th>Действия</th>
+            </tr>
+          </thead>
+          <tbody id="itemsTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>House Build Tracker • FastAPI + PostgreSQL</span>
+      <div>
+        <a href="/docs" target="_blank">Swagger UI (/docs)</a> •
+        <a href="/health" target="_blank">Статус сервера (/health)</a>
+      </div>
+    </div>
   </div>
 
-  <form class="form-grid" id="addForm">
-    <input type="text" id="name" placeholder="Название материала (напр. Кирпич)" required>
-    <select id="category">
-      <option value="foundation">Фундамент</option>
-      <option value="walls">Стены</option>
-      <option value="roof">Кровля</option>
-      <option value="openings">Окна и двери</option>
-      <option value="engineering">Инженерия</option>
-      <option value="finishing">Отделка</option>
-    </select>
-    <input type="text" id="unit" placeholder="Ед. изм." value="шт." required>
-    <input type="number" id="quantity" placeholder="Кол-во" step="0.01" min="0.01" required>
-    <input type="number" id="cost_kzt" placeholder="Сумма (₸)" step="1" min="0" required>
-    <button type="submit" class="add-btn">+ Добавить</button>
-  </form>
-
-  <table>
-    <thead>
-      <tr>
-        <th>№</th>
-        <th>Материал / Работа</th>
-        <th>Этап</th>
-        <th>Кол-во</th>
-        <th>Стоимость</th>
-        <th>Статус (нажмите для смены)</th>
-      </tr>
-    </thead>
-    <tbody id="itemsTable"></tbody>
-  </table>
-
-  <div class="footer-link">
-    Панель разработчика: <a href="/docs" target="_blank">Открыть Swagger UI (/docs)</a>
+  <!-- Модальное окно редактирования -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <h3>Редактировать позицию #<span id="editIdDisplay"></span></h3>
+      <input type="hidden" id="editId" />
+      <div class="field-group" style="margin-bottom: 12px;">
+        <label>Количество / Объём</label>
+        <input type="number" id="editQty" step="0.01" min="0.01" />
+      </div>
+      <div class="field-group" style="margin-bottom: 12px;">
+        <label>Общая стоимость (₸)</label>
+        <input type="number" id="editCost" step="1" min="0" />
+      </div>
+      <div class="field-group">
+        <label>Статус</label>
+        <select id="editStatus">
+          <option value="planned">Запланировано</option>
+          <option value="in_progress">В работе</option>
+          <option value="done">Куплено / Готово</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" onclick="closeEditModal()">Отмена</button>
+        <button type="button" class="btn-primary" onclick="saveEdit()">Сохранить</button>
+      </div>
+    </div>
   </div>
-</div>
 
-<script>
-  const catNames = { foundation: 'Фундамент', walls: 'Стены', roof: 'Кровля', openings: 'Окна и двери', engineering: 'Инженерия', finishing: 'Отделка' };
-  const statusNames = { planned: 'Запланировано', in_progress: 'В работе', done: 'Куплено / Готово' };
-  const nextStatus = { planned: 'in_progress', in_progress: 'done', done: 'planned' };
+  <script>
+    const catNames = {
+      foundation: 'Фундамент',
+      walls: 'Стены',
+      roof: 'Кровля',
+      openings: 'Окна и двери',
+      engineering: 'Инженерия',
+      finishing: 'Отделка'
+    };
 
-  async function loadItems() {
-    const res = await fetch('/items');
-    const data = await res.json();
-    const items = data.items || data;
-    const total = data.project_total_cost_kzt ?? items.reduce((s, i) => s + Number(i.cost_kzt), 0);
-    document.getElementById('totalCost').textContent = Number(total).toLocaleString('ru-RU') + ' ₸';
+    const statusNames = {
+      planned: 'Запланировано',
+      in_progress: 'В работе',
+      done: 'Куплено / Готово'
+    };
 
-    const tbody = document.getElementById('itemsTable');
-    tbody.innerHTML = '';
-    items.forEach(item => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = 
-        <td></td>
-        <td><strong></strong></td>
-        <td></td>
-        <td> </td>
-        <td> ₸</td>
-        <td><button class="badge status-" onclick="toggleStatus(, '')"></button></td>
-      ;
-      tbody.appendChild(tr);
-    });
-  }
+    const nextStatus = {
+      planned: 'in_progress',
+      in_progress: 'done',
+      done: 'planned'
+    };
 
-  async function toggleStatus(id, current) {
-    await fetch('/items/' + id, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: nextStatus[current] || 'done' })
-    });
-    loadItems();
-  }
+    let allItems = [];
+    let calculatedVol = 10.08;
+    let calculatedUnit = 'м³';
 
-  document.getElementById('addForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await fetch('/items', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: document.getElementById('name').value,
+    function formatKZT(val) {
+      return Math.round(Number(val || 0)).toLocaleString('ru-RU') + ' ₸';
+    }
+
+    // Автоматический подсчет итоговой суммы из цены и количества
+    function recalcTotalCost() {
+      const qty = parseFloat(document.getElementById('quantity').value);
+      const price = parseFloat(document.getElementById('unitPrice').value);
+      if (!isNaN(qty) && !isNaN(price) && price > 0) {
+        document.getElementById('cost_kzt').value = Math.round(qty * price);
+      }
+    }
+
+    // Калькулятор объемов
+    function toggleCalc() {
+      document.getElementById('calcBox').classList.toggle('open');
+      calculateVolume();
+    }
+
+    function updateCalcInputs() {
+      const type = document.getElementById('calcType').value;
+      const lblA = document.getElementById('lblA');
+      const lblB = document.getElementById('lblB');
+      const lblC = document.getElementById('lblC');
+      const grpC = lblC.parentElement;
+
+      if (type === 'concrete') {
+        lblA.textContent = 'Длина ленты / периметр (м)';
+        lblB.textContent = 'Ширина фундамента (м)';
+        lblC.textContent = 'Глубина / высота (м)';
+        grpC.style.display = 'flex';
+        calculatedUnit = 'м³';
+      } else if (type === 'blocks') {
+        lblA.textContent = 'Периметр всех стен (м)';
+        lblB.textContent = 'Толщина блока (м)';
+        lblC.textContent = 'Высота стен (м)';
+        grpC.style.display = 'flex';
+        calculatedUnit = 'м³';
+      } else {
+        lblA.textContent = 'Длина ската / дома (м)';
+        lblB.textContent = 'Ширина крыши с свесами (м)';
+        grpC.style.display = 'none';
+        calculatedUnit = 'м²';
+      }
+      calculateVolume();
+    }
+
+    function calculateVolume() {
+      const type = document.getElementById('calcType').value;
+      const a = parseFloat(document.getElementById('calcA').value) || 0;
+      const b = parseFloat(document.getElementById('calcB').value) || 0;
+      const c = parseFloat(document.getElementById('calcC').value) || 0;
+      const reserve = parseFloat(document.getElementById('calcReserve').value) || 0;
+
+      let raw = type === 'roof' ? (a * b) : (a * b * c);
+      calculatedVol = +(raw * (1 + reserve / 100)).toFixed(2);
+      document.getElementById('calcResultText').textContent = `${calculatedVol} ${calculatedUnit}`;
+    }
+
+    function applyCalcToForm() {
+      const type = document.getElementById('calcType').value;
+      document.getElementById('quantity').value = calculatedVol;
+      document.getElementById('unit').value = calculatedUnit;
+      if (type === 'concrete') {
+        document.getElementById('category').value = 'foundation';
+        if (!document.getElementById('name').value) document.getElementById('name').value = 'Бетон товарный М300';
+      } else if (type === 'blocks') {
+        document.getElementById('category').value = 'walls';
+        if (!document.getElementById('name').value) document.getElementById('name').value = 'Газоблок стеновой';
+      } else {
+        document.getElementById('category').value = 'roof';
+        if (!document.getElementById('name').value) document.getElementById('name').value = 'Профлист кровельный';
+      }
+      recalcTotalCost();
+    }
+
+    // Загрузка данных с FastAPI
+    async function loadItems() {
+      try {
+        const res = await fetch('/items');
+        const data = await res.json();
+        allItems = Array.isArray(data) ? data : (data.items || []);
+        updateStats();
+        renderStages();
+        renderTable();
+      } catch (err) {
+        console.error('Ошибка загрузки сметы:', err);
+      }
+    }
+
+    function updateStats() {
+      const total = allItems.reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0);
+      const done = allItems
+        .filter(i => i.status === 'done')
+        .reduce((sum, i) => sum + Number(i.cost_kzt || 0), 0);
+      const remaining = total - done;
+      const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('statTotal').textContent = formatKZT(total);
+      document.getElementById('statDone').textContent = formatKZT(done);
+      document.getElementById('statRemaining').textContent = formatKZT(remaining);
+      document.getElementById('statPercent').textContent = `${percent}%`;
+      document.getElementById('progressBar').style.width = `${percent}%`;
+    }
+
+    function renderStages() {
+      const grid = document.getElementById('stagesGrid');
+      grid.innerHTML = '';
+      Object.entries(catNames).forEach(([key, label]) => {
+        const stageSum = allItems
+          .filter(i => (i.category || '').toLowerCase() === key)
+          .reduce((s, i) => s + Number(i.cost_kzt || 0), 0);
+
+        const div = document.createElement('div');
+        div.className = 'stage-item';
+        div.innerHTML = `
+          <div class="stage-name">${label}</div>
+          <div class="stage-sum">${formatKZT(stageSum)}</div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase().trim();
+      const catFilter = document.getElementById('filterCategory').value;
+      const statusFilter = document.getElementById('filterStatus').value;
+
+      const filtered = allItems.filter(item => {
+        const cat = (item.category || '').toLowerCase();
+        const matchSearch = item.name.toLowerCase().includes(search);
+        const matchCat = catFilter === 'all' || cat === catFilter;
+        const matchStatus = statusFilter === 'all' || item.status === statusFilter;
+        return matchSearch && matchCat && matchStatus;
+      });
+
+      const tbody = document.getElementById('itemsTable');
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:#64748b; padding:24px;">Позиции не найдены</td></tr>`;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const catKey = (item.category || '').toLowerCase();
+        const qty = Number(item.quantity || 0);
+        const cost = Number(item.cost_kzt || 0);
+        const unitPrice = qty > 0 ? Math.round(cost / qty) : 0;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.id}</td>
+          <td><strong>${item.name}</strong></td>
+          <td>${catNames[catKey] || item.category}</td>
+          <td>${qty} ${item.unit}</td>
+          <td style="color:#64748b;">${formatKZT(unitPrice)}</td>
+          <td><strong>${formatKZT(cost)}</strong></td>
+          <td>
+            <span class="badge status-${item.status}" onclick="toggleStatus(${item.id}, '${item.status}')">
+              ${statusNames[item.status] || item.status}
+            </span>
+          </td>
+          <td>
+            <button type="button" class="btn-outline btn-sm" onclick="openEditModal(${item.id})">✏️ Изм.</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Смена статуса по клику
+    async function toggleStatus(id, current) {
+      const next = nextStatus[current] || 'done';
+      await fetch(`/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: next })
+      });
+      loadItems();
+    }
+
+    // Добавление новой позиции
+    document.getElementById('addForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('name').value.trim(),
         category: document.getElementById('category').value,
-        unit: document.getElementById('unit').value,
+        unit: document.getElementById('unit').value.trim(),
         quantity: Number(document.getElementById('quantity').value),
         cost_kzt: Number(document.getElementById('cost_kzt').value),
         status: 'planned'
-      })
-    });
-    e.target.reset();
-    document.getElementById('unit').value = 'шт.';
-    loadItems();
-  });
+      };
 
-  loadItems();
-</script>
+      const res = await fetch('/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        e.target.reset();
+        document.getElementById('unit').value = 'шт.';
+        loadItems();
+      } else {
+        alert('Ошибка при добавлении позиции. Проверьте корректность данных.');
+      }
+    });
+
+    // Редактирование позиции
+    function openEditModal(id) {
+      const item = allItems.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editIdDisplay').textContent = item.id;
+      document.getElementById('editQty').value = item.quantity;
+      document.getElementById('editCost').value = item.cost_kzt;
+      document.getElementById('editStatus').value = item.status;
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    async function saveEdit() {
+      const id = document.getElementById('editId').value;
+      const payload = {
+        quantity: Number(document.getElementById('editQty').value),
+        cost_kzt: Number(document.getElementById('editCost').value),
+        status: document.getElementById('editStatus').value
+      };
+
+      const res = await fetch(`/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        closeEditModal();
+        loadItems();
+      } else {
+        alert('Не удалось сохранить изменения.');
+      }
+    }
+
+    // Экспорт в CSV
+    function exportCSV() {
+      const headers = ['ID', 'Наименование', 'Этап', 'Ед. изм.', 'Количество', 'Стоимость (KZT)', 'Статус'];
+      const rows = allItems.map(i => [
+        i.id,
+        `"${i.name.replace(/"/g, '""')}"`,
+        catNames[(i.category || '').toLowerCase()] || i.category,
+        i.unit,
+        i.quantity,
+        i.cost_kzt,
+        statusNames[i.status] || i.status
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'smeta_house_50m2.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Старт
+    loadItems();
+  </script>
 </body>
 </html>
